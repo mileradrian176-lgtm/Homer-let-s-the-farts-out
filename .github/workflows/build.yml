@@ -26,6 +26,9 @@ jobs:
           sed -i -E 's/^root_package[[:space:]]*=.*/root_package = com.homespawn/' gradle.properties
           sed -i -E 's/^mod_version[[:space:]]*=.*/mod_version = 1.0.0/' gradle.properties
           sed -i -E 's/^use_mixins[[:space:]]*=.*/use_mixins = false/' gradle.properties
+          echo 'publish_to_curseforge = false' >> gradle.properties
+          # CurseForge publishing is not needed for CI builds; remove its unavailable optional plugin.
+          sed -i "/import net.darkhax.curseforgegradle.TaskPublishCurseForge/d; /id 'net.darkhax.curseforgegradle'/d" build.gradle
           echo "---- gradle.properties ----"
           cat gradle.properties
           echo "---- source files ----"
@@ -69,4 +72,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: home-spawn-jar
-          path:
+          path: template/build/libs/*.jar
+          if-no-files-found: error
