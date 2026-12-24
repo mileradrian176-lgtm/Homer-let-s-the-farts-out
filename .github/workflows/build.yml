@@ -1,21 +1,38 @@
-name: Inspect HomeSpawn source for 1.11.2 port
+name: Build HomeSpawn for Minecraft 1.11.2
 
 on:
   push:
-    branches:
-      - port/minecraft-1.11.2
+    paths:
+      - 'home-spawn.zip'
+      - '.github/scripts/patch_homespawn.py'
+      - '.github/workflows/build.yml'
+      - 'HomeSpawn/build.gradle'
   workflow_dispatch:
 
 jobs:
-  inspect:
-    runs-on: ubuntu-latest
+  build:
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - name: Unpack source archive
-        run: unzip -o home-spawn.zip
-      - name: Print original Java sources for port review
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+      - name: Install Gradle 2.14.1
         run: |
-          echo '===== HomeSpawn.java ====='
-          cat HomeSpawn/src/main/java/com/homespawn/HomeSpawn.java
-          echo '===== HomeCommand.java ====='
-          cat HomeSpawn/src/main/java/com/homespawn/HomeCommand.java
+          curl -L --fail -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-2.14.1-bin.zip
+          unzip -q /tmp/gradle.zip -d /tmp
+          echo "/tmp/gradle-2.14.1/bin" >> "$GITHUB_PATH"
+      - name: Unpack and patch original HomeSpawn source
+        run: python3 .github/scripts/patch_homespawn.py
+      - name: Build for Minecraft 1.11.2
+        working-directory: HomeSpawn
+        run: |
+          gradle --no-daemon setupDecompWorkspace
+          gradle --no-daemon build --stacktrace
+      - name: Upload HomeSpawn jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: HomeSpawn-Minecraft-1.11.2
+          path: HomeSpawn/build/libs/*.jar
+          if-no-files-found: error
